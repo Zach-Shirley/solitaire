@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <meta name="theme-color" content="#071a1c" />
+    <meta name="description" content="Solitaire: Klondike with draw-1 and draw-3, unlimited undo, hints and auto-complete. Dark, smooth, installable and playable offline." />
+    <meta property="og:title" content="Solitaire" />
+    <meta property="og:description" content="Klondike for late nights. Draw 1 or 3, undo, hints, auto-complete. From Foundry." />
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="icon-192.png" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <title>Solitaire</title>
+  </head>
+  <body>
+    <div id="app">
+      <header class="hud">
+        <button class="pill" id="menu-btn" type="button" aria-label="Menu">☰</button>
+        <div class="stat"><small>Score</small><b id="score">0</b></div>
+        <div class="stat"><small>Time</small><b id="time">0:00</b></div>
+        <div class="stat"><small>Moves</small><b id="moves">0</b></div>
+        <div class="tools">
+          <button class="pill" id="hint-btn" type="button" title="Hint (H)" aria-label="Hint">💡</button>
+          <button class="pill" id="undo-btn" type="button" title="Undo (U)" aria-label="Undo">↶</button>
+        </div>
+      </header>
+      <main class="board" id="board" aria-label="Solitaire table">
+        <div class="slot" id="slot-stock"></div>
+        <div class="slot" id="slot-waste"></div>
+        <div class="slot f" data-f="0"><span>♠</span></div>
+        <div class="slot f" data-f="1"><span>♥</span></div>
+        <div class="slot f" data-f="2"><span>♦</span></div>
+        <div class="slot f" data-f="3"><span>♣</span></div>
+        <div class="slot t" data-t="0"></div><div class="slot t" data-t="1"></div><div class="slot t" data-t="2"></div>
+        <div class="slot t" data-t="3"></div><div class="slot t" data-t="4"></div><div class="slot t" data-t="5"></div><div class="slot t" data-t="6"></div>
+        <div id="cards"></div>
+        <canvas id="fx"></canvas>
+      </main>
+      <button class="auto" id="auto-btn" type="button" hidden>✨ Auto-complete</button>
+      <div class="toast" id="toast" aria-live="polite"></div>
+    </div>
+
+    <section class="overlay" id="menu" hidden>
+      <div class="panel">
+        <h1 class="logo">Solitaire</h1>
+        <p class="tag">Klondike, after dark.</p>
+        <button class="btn primary" id="new-btn" type="button">New game</button>
+        <button class="btn" id="redeal-btn" type="button">Replay this deal</button>
+        <div class="seg" role="group" aria-label="Draw mode">
+          <button class="chip" id="draw1" type="button">Draw 1</button>
+          <button class="chip" id="draw3" type="button">Draw 3</button>
+        </div>
+        <div class="seg">
+          <button class="chip" id="music-btn" type="button" aria-pressed="true">♪ Music</button>
+          <button class="chip" id="sfx-btn" type="button" aria-pressed="true">🔊 Sound</button>
+          <button class="chip" id="timer-btn" type="button" aria-pressed="true">⏱ Timer</button>
+        </div>
+        <button class="btn ghost" id="how-btn" type="button">How to play</button>
+        <p class="records" id="records"></p>
+        <button class="btn ghost" id="close-menu" type="button">Back to the table</button>
+      </div>
+    </section>
+
+    <section class="overlay" id="how" hidden>
+      <div class="panel">
+        <h2>How to play</h2>
+        <ul class="how">
+          <li>Build four foundations from <b>Ace to King</b> in each suit.</li>
+          <li>On the table, stack cards <b>downward in alternating colours</b>. You can move a whole run at once. Only a King fills an empty column.</li>
+          <li>Tap the stock to draw. Draw 3 is harder: you only play the top card.</li>
+          <li><b>Drag</b> a card, or <b>tap it</b> to send it where it fits. Double-click works too.</li>
+          <li>Keys: <b>Space</b> draw · <b>H</b> hint · <b>Enter</b> play the hint · <b>U</b> / Ctrl+Z undo · <b>A</b> auto-complete · <b>N</b> new · <b>Esc</b> menu.</li>
+          <li>Score: +10 to a foundation, +5 for waste to table or a flipped card, −15 from a foundation, −100 (draw 1) or −20 (draw 3) for recycling the waste. Finish fast for a time bonus.</li>
+        </ul>
+        <button class="btn primary" id="how-close" type="button">Got it</button>
+      </div>
+    </section>
+
+    <section class="overlay" id="end" hidden>
+      <div class="panel">
+        <h2 id="end-title">You won</h2>
+        <p class="tag" id="end-text"></p>
+        <button class="btn primary" id="end-new" type="button">Deal again</button>
+        <button class="btn" id="end-menu" type="button">Menu</button>
+      </div>
+    </section>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

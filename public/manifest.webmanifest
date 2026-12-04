@@ -1,0 +1,17 @@
+{
+  "name": "Solitaire",
+  "short_name": "Solitaire",
+  "description": "Klondike solitaire for late nights: draw 1 or 3, undo, hints, auto-complete.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#061416",
+  "theme_color": "#071a1c",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}
