@@ -2,7 +2,7 @@
 
 **Status: v1.0 (December 2026).** Playable on desktop and phones, installable, plays offline.
 
-Klondike solitaire in a dark, smooth card room. Draw 1 or draw 3, unlimited undo, hints, auto-complete, a timer and the classic scoring.
+Klondike, Spider and FreeCell solitaire in a dark, smooth card room. Draw 1 or draw 3, unlimited undo, hints, auto-complete, a timer and the classic scoring.
 
 **Play:** https://zach-shirley.github.io/solitaire/ · also in the [Foundry Arcade](https://foundry-arcade.vercel.app)
 
@@ -16,6 +16,10 @@ Klondike solitaire in a dark, smooth card room. Draw 1 or draw 3, unlimited undo
 - Score: +10 to a foundation, +5 waste to table or a flipped card, −15 off a foundation, −100 (draw 1) or −20 (draw 3) to recycle the waste, plus a time bonus on a win.
 - Keys: `Space` draw · `H` hint · `Enter` play the hint · `U` or `Ctrl+Z` undo · `A` auto-complete · `N` new deal · `Esc` menu.
 - "Replay this deal" restarts the same shuffle. Deals are random, so a few are unwinnable, as in any Klondike.
+
+## Spider and FreeCell
+
+Pick the game from the menu. **Spider** has 1, 2 or 4 suits (104 cards, 10 columns): build King-to-Ace single-suit runs to clear them, deal a new row from the stock once no column is empty, eight runs to win. **FreeCell** has four free cells and four foundations with every card face up; runs move as far as your free cells and empty columns allow, and auto-complete offers itself once the rest is mechanical. Both have undo, hints (`H`, `Enter` plays it), drag and tap-to-move. Rules live in `src/multi.ts` with their own tests; the table UI is `src/pile.ts`.
 
 ## Run it locally
 

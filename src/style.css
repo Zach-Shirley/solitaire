@@ -77,3 +77,8 @@ h2 { margin: 0; font-size: 28px; }
 @media (max-height: 520px) { .stat small { display: none; } .logo { font-size: 32px; } }
 
 .card.deep { filter: none; }
+
+.board[hidden] { display: none; }
+.pdone { position: absolute; right: 8px; top: 8px; font-size: 13px; color: var(--muted); letter-spacing: .04em; pointer-events: none; z-index: 2; }
+.slot.pc, .slot.pt, .slot.pstock { }
+.slot.pstock::after { content: '↻'; font-size: calc(var(--cw) * .4); color: rgba(143, 177, 170, .35); }

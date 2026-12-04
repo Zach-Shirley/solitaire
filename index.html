@@ -36,6 +36,7 @@
         <div id="cards"></div>
         <canvas id="fx"></canvas>
       </main>
+      <main class="board" id="pboard" hidden aria-label="Card table"><div id="pcards"></div><div class="pdone" id="pdone"></div></main>
       <button class="auto" id="auto-btn" type="button" hidden>✨ Auto-complete</button>
       <div class="toast" id="toast" aria-live="polite"></div>
     </div>
@@ -46,7 +47,17 @@
         <p class="tag">Klondike, after dark.</p>
         <button class="btn primary" id="new-btn" type="button">New game</button>
         <button class="btn" id="redeal-btn" type="button">Replay this deal</button>
-        <div class="seg" role="group" aria-label="Draw mode">
+        <div class="seg" role="group" aria-label="Game">
+          <button class="chip" id="g-klondike" type="button">Klondike</button>
+          <button class="chip" id="g-spider" type="button">Spider</button>
+          <button class="chip" id="g-free" type="button">FreeCell</button>
+        </div>
+        <div class="seg" id="suits-seg" hidden role="group" aria-label="Spider suits">
+          <button class="chip" id="su1" type="button">1 suit</button>
+          <button class="chip" id="su2" type="button">2 suits</button>
+          <button class="chip" id="su4" type="button">4 suits</button>
+        </div>
+        <div class="seg" id="draw-seg" role="group" aria-label="Draw mode">
           <button class="chip" id="draw1" type="button">Draw 1</button>
           <button class="chip" id="draw3" type="button">Draw 3</button>
         </div>
@@ -69,6 +80,7 @@
           <li>On the table, stack cards <b>downward in alternating colours</b>. You can move a whole run at once. Only a King fills an empty column.</li>
           <li>Tap the stock to draw. Draw 3 is harder: you only play the top card.</li>
           <li><b>Drag</b> a card, or <b>tap it</b> to send it where it fits. Double-click works too.</li>
+          <li><b>Spider</b>: build King-to-Ace runs in one suit to clear them (8 to win). Stack any suit on the next rank up, deal a new row when no column is empty. <b>FreeCell</b>: all cards are face up, park cards in the four cells, move runs as far as your free cells allow.</li>
           <li>Keys: <b>Space</b> draw · <b>H</b> hint · <b>Enter</b> play the hint · <b>U</b> / Ctrl+Z undo · <b>A</b> auto-complete · <b>N</b> new · <b>Esc</b> menu.</li>
           <li>Score: +10 to a foundation, +5 for waste to table or a flipped card, −15 from a foundation, −100 (draw 1) or −20 (draw 3) for recycling the waste. Finish fast for a time bonus.</li>
         </ul>
