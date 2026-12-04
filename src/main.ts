@@ -230,7 +230,8 @@ board.addEventListener('pointerdown', ev => {
   unlockAudio();
   const target = (ev.target as HTMLElement).closest('.card') as HTMLElement | null;
   if (!target) {
-    if ((ev.target as HTMLElement).closest('#slot-stock')) { doDraw(); }
+    const r = slotStock.getBoundingClientRect();
+    if (ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top && ev.clientY <= r.bottom) doDraw();
     return;
   }
   const id = Number(target.dataset.id), loc = locOf(id);
