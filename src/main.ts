@@ -352,7 +352,7 @@ function autoComplete() {
 }
 
 function pileWin() {
-  running = false;
+  running = false; markDaily();
   const ps = P.state(), r = recK(recKey()); r.won++;
   if (ps.score > r.bestScore) r.bestScore = ps.score;
   if (prefs.timer && (!r.bestTime || elapsed < r.bestTime)) r.bestTime = elapsed;
@@ -362,8 +362,20 @@ function pileWin() {
 
 let fxRaf = 0;
 function stopFx() { cancelAnimationFrame(fxRaf); fx.getContext('2d')!.clearRect(0, 0, fx.width, fx.height); }
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const dKey = () => (game === 'klondike' ? 'k' + prefs.draw : game === 'free' ? 'free' : 'spider' + suits);
+const dailySeed = () => { let h = 2166136261; for (const ch of today() + dKey()) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return h >>> 0; };
+type Daily = { done: Record<string, string>; last: string; streak: number };
+const daily: Daily = JSON.parse(localStorage.getItem('solitaire.daily') || '{"done":{},"last":"","streak":0}');
+function markDaily() {
+  if (seed !== dailySeed() || daily.done[dKey()] === today()) return;
+  daily.done[dKey()] = today();
+  const y = new Date(Date.now() - 864e5), ys = `${y.getFullYear()}-${String(y.getMonth() + 1).padStart(2, '0')}-${String(y.getDate()).padStart(2, '0')}`;
+  if (daily.last !== today()) { daily.streak = daily.last === ys ? daily.streak + 1 : 1; daily.last = today(); }
+  localStorage.setItem('solitaire.daily', JSON.stringify(daily));
+}
 function celebrate() {
-  running = false;
+  running = false; markDaily();
   const bonus = prefs.timer ? E.timeBonus(elapsed / 1000) : 0;
   s.score += bonus;
   const r = rec(s.draw); r.won++;
@@ -401,6 +413,7 @@ const overlaysClosed = () => ['menu', 'how', 'end'].every(i => $(i).hidden);
 function openMenu() { refreshMenu(); show('menu'); }
 function refreshMenu() {
   $('draw1').classList.toggle('on', prefs.draw === 1); $('draw3').classList.toggle('on', prefs.draw === 3);
+  { const dn = daily.done[dKey()] === today(); $('daily-btn').textContent = dn ? 'Daily deal ✓ (replay)' : 'Daily deal'; const live = daily.streak && daily.last && (daily.last === today() || Date.now() - new Date(daily.last + 'T00:00').getTime() < 1.99 * 864e5); $('daily-streak').textContent = live ? 'Daily streak: ' + daily.streak + ' day' + (daily.streak > 1 ? 's' : '') : ''; }
   (['klondike', 'spider', 'free'] as Game[]).forEach(g => $('g-' + g).classList.toggle('on', game === g));
   ([1, 2, 4] as const).forEach(n => $('su' + n).classList.toggle('on', suits === n));
   $('draw-seg').hidden = game !== 'klondike'; $('suits-seg').hidden = game !== 'spider';
@@ -419,6 +432,7 @@ function setDraw(d: 1 | 3) {
 $('menu-btn').onclick = openMenu;
 $('close-menu').onclick = () => hide('menu');
 $('new-btn').onclick = () => { hide('menu'); newGame(); };
+$('daily-btn').onclick = () => { hide('menu'); newGame(dailySeed(), prefs.draw); };
 $('redeal-btn').onclick = () => { hide('menu'); newGame(seed, game === 'klondike' ? s.draw : prefs.draw); };
 const setGame = (g: Game) => { game = g; localStorage.setItem('solitaire.game', g); hide('menu'); newGame(); };
 (['klondike', 'spider', 'free'] as Game[]).forEach(g => ($('g-' + g).onclick = () => setGame(g)));
