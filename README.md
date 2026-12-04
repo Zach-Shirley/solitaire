@@ -4,7 +4,7 @@
 
 Klondike solitaire in a dark, smooth card room. Draw 1 or draw 3, unlimited undo, hints, auto-complete, a timer and the classic scoring.
 
-**Play:** https://solitaire-foundry.vercel.app · also in the [Foundry Arcade](https://foundry-arcade.vercel.app)
+**Play:** https://zach-shirley.github.io/solitaire/ · also in the [Foundry Arcade](https://foundry-arcade.vercel.app)
 
 ![Solitaire](docs/screenshot.png)
 
