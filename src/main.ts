@@ -2,6 +2,8 @@ import './style.css';
 import * as E from './engine';
 import * as A from './audio';
 import * as P from './pile';
+import * as K from './peaks';
+import * as T from './tripeaks';
 
 // ---------- suit art (drawn for this game on a 100×100 grid) ----------
 const SUIT_D: Record<number, string> = {
@@ -39,11 +41,14 @@ interface Save { s: E.State; seed: number; elapsed: number; started: boolean }
 interface Rec { played: number; won: number; bestScore: number; bestTime: number }
 const stats: Record<string, Rec> = JSON.parse(localStorage.getItem('solitaire.stats') || '{}');
 const prefs = { draw: (localStorage.getItem('solitaire.draw') === '3' ? 3 : 1) as 1 | 3, timer: localStorage.getItem('solitaire.timer') !== '0' };
-type Game = 'klondike' | 'spider' | 'free';
-let game = (localStorage.getItem('solitaire.game') || 'klondike') as Game;
+type Game = 'klondike' | 'spider' | 'free' | 'peaks';
+const GAMES: Game[] = ['klondike', 'spider', 'free', 'peaks'];
+let game = (GAMES.includes(localStorage.getItem('solitaire.game') as Game) ? localStorage.getItem('solitaire.game') : 'klondike') as Game;
+let wrap = localStorage.getItem('solitaire.wrap') === '1';
 let suits = (Number(localStorage.getItem('solitaire.suits')) || 1) as 1 | 2 | 4;
 const recK = (k: string): Rec => (stats[k] ||= { played: 0, won: 0, bestScore: 0, bestTime: 0 });
-const recKey = () => (game === 'free' ? 'free' : `spider${suits}`);
+const recKey = () => (game === 'free' ? 'free' : game === 'peaks' ? 'peaks' : `spider${suits}`);
+const pile = () => (game === 'peaks' ? K : P);
 let s: E.State, seed = 0, elapsed = 0, started = false, running = false, lastTick = 0;
 let history: string[] = [];
 let busy = false;       // auto-complete or win animation in progress
@@ -61,9 +66,11 @@ function persist() {
 function newGame(newSeed = Math.floor(Math.random() * 4294967296), draw = prefs.draw) {
   if (game !== 'klondike') {
     seed = newSeed; elapsed = 0; started = false; running = false; busy = false; hide('end'); stopFx(); clearHint(); board.hidden = true;
-    P.start(game === 'free' ? 'free' : 'spider', { seed, suits }, pileHooks); hud(); return;
+    if (game === 'peaks') { P.stop(); K.start({ seed, wrap }, pileHooks); } else { K.stop(); P.start(game === 'free' ? 'free' : 'spider', { seed, suits }, pileHooks); }
+    hud(); return;
   }
   if (P.isActive()) P.stop();
+  if (K.isActive()) K.stop();
   board.hidden = false;
   seed = newSeed; s = E.deal(seed, draw); history = []; elapsed = 0; started = false; running = false; busy = false;
   clearHint(); stopFx(); hide('end');
@@ -150,6 +157,14 @@ function fly(ids: number[]) { ids.forEach(i => flying.add(i)); setTimeout(() => 
 
 const pileHooks = { onChange: () => hud(), onWin: () => pileWin(), started: () => startIfNeeded() };
 function hud() {
+  if (game === 'peaks' && K.isActive()) {
+    const ks = K.state();
+    $('score').textContent = String(ks.score); $('moves').textContent = String(ks.moves);
+    $('time').textContent = prefs.timer ? fmt(elapsed) : '–';
+    ($('undo-btn') as HTMLButtonElement).disabled = !K.canUndo();
+    $('auto-btn').hidden = true;
+    return;
+  }
   if (game !== 'klondike' && P.isActive()) {
     const ps = P.state();
     $('score').textContent = String(ps.score); $('moves').textContent = String(ps.moves);
@@ -190,6 +205,7 @@ function doMove(from: E.Loc, to: E.Dest) {
   if (pts > 0) pop(`+${pts}`);
 }
 function doDraw() {
+  if (game === 'peaks') { K.draw(); return; }
   if (game !== 'klondike') { P.dealRow(); return; }
   startIfNeeded(); snapshot();
   const r = E.drawStock(s);
@@ -199,6 +215,7 @@ function doDraw() {
   if (r === 'recycled') pop(s.draw === 1 ? '−100' : '−20');
 }
 function undo() {
+  if (game === 'peaks') { K.undo(); return; }
   if (game !== 'klondike') { P.undo(); return; }
   if (busy || !history.length) return;
   s = JSON.parse(history.pop()!);
@@ -225,6 +242,7 @@ function clearHint() {
   document.querySelectorAll('.hint,.target').forEach(e => e.classList.remove('hint', 'target'));
 }
 function showHint(): E.Hint | null {
+  if (game === 'peaks') { K.showHint(); return null; }
   if (game !== 'klondike') { P.showHint(); return null; }
   clearHint();
   const h = E.hint(s);
@@ -240,6 +258,7 @@ function showHint(): E.Hint | null {
 }
 let lastHint: E.Hint | null = null;
 function playHint() {
+  if (game === 'peaks') { K.playHint(); return; }
   if (game !== 'klondike') { P.playHint(); return; }
   const h = lastHint && E.hint(s) ? E.hint(s) : showHint();
   if (!h) return;
@@ -336,6 +355,7 @@ function highlightDrop(d: E.Dest | null) {
 
 // ---------- win / auto-complete ----------
 function autoComplete() {
+  if (game === 'peaks') return;
   if (game !== 'klondike') { P.autoComplete(); return; }
   if (busy || !E.canAutoComplete(s)) return;
   busy = true; startIfNeeded(); snapshot(); clearHint(); hud();
@@ -353,17 +373,17 @@ function autoComplete() {
 
 function pileWin() {
   running = false; markDaily();
-  const ps = P.state(), r = recK(recKey()); r.won++;
+  const ps = pile().state(), r = recK(recKey()); r.won++;
   if (ps.score > r.bestScore) r.bestScore = ps.score;
   if (prefs.timer && (!r.bestTime || elapsed < r.bestTime)) r.bestTime = elapsed;
   saveStats(); A.sfx('win'); hud();
-  setTimeout(() => { $('end-title').textContent = 'You won'; $('end-text').textContent = `${ps.moves} moves${prefs.timer ? ' · ' + fmt(elapsed) : ''}${game === 'spider' ? ' · ' + ps.score + ' points' : ''}`; show('end'); }, 700);
+  setTimeout(() => { $('end-title').textContent = 'You won'; $('end-text').textContent = `${ps.moves} moves${prefs.timer ? ' · ' + fmt(elapsed) : ''}${game === 'spider' || game === 'peaks' ? ' · ' + ps.score + ' points' : ''}`; show('end'); }, 700);
 }
 
 let fxRaf = 0;
 function stopFx() { cancelAnimationFrame(fxRaf); fx.getContext('2d')!.clearRect(0, 0, fx.width, fx.height); }
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-const dKey = () => (game === 'klondike' ? 'k' + prefs.draw : game === 'free' ? 'free' : 'spider' + suits);
+const dKey = () => (game === 'klondike' ? 'k' + prefs.draw : game === 'free' ? 'free' : game === 'peaks' ? 'peaks' + (wrap ? 'w' : '') : 'spider' + suits);
 const dailySeed = () => { let h = 2166136261; for (const ch of today() + dKey()) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return h >>> 0; };
 type Daily = { done: Record<string, string>; last: string; streak: number };
 const daily: Daily = JSON.parse(localStorage.getItem('solitaire.daily') || '{"done":{},"last":"","streak":0}');
@@ -414,7 +434,8 @@ function openMenu() { refreshMenu(); show('menu'); }
 function refreshMenu() {
   $('draw1').classList.toggle('on', prefs.draw === 1); $('draw3').classList.toggle('on', prefs.draw === 3);
   { const dn = daily.done[dKey()] === today(); $('daily-btn').textContent = dn ? 'Daily deal ✓ (replay)' : 'Daily deal'; const live = daily.streak && daily.last && (daily.last === today() || Date.now() - new Date(daily.last + 'T00:00').getTime() < 1.99 * 864e5); $('daily-streak').textContent = live ? 'Daily streak: ' + daily.streak + ' day' + (daily.streak > 1 ? 's' : '') : ''; }
-  (['klondike', 'spider', 'free'] as Game[]).forEach(g => $('g-' + g).classList.toggle('on', game === g));
+  GAMES.forEach(g => $('g-' + g).classList.toggle('on', game === g));
+  $('wrap-seg').hidden = game !== 'peaks'; $('wrap-btn').setAttribute('aria-pressed', String(wrap));
   ([1, 2, 4] as const).forEach(n => $('su' + n).classList.toggle('on', suits === n));
   $('draw-seg').hidden = game !== 'klondike'; $('suits-seg').hidden = game !== 'spider';
   const p = A.getPrefs();
@@ -422,7 +443,7 @@ function refreshMenu() {
   $('timer-btn').setAttribute('aria-pressed', String(prefs.timer));
   const line = (d: number) => { const r = stats[`d${d}`]; return r ? `Draw ${d}: ${r.won}/${r.played} won · best ${r.bestScore}${r.bestTime ? ' · fastest ' + fmt(r.bestTime) : ''}` : `Draw ${d}: no games yet`; };
   const lk = (k: string, name: string) => { const r = stats[k]; return r ? `${name}: ${r.won}/${r.played} won${r.bestScore ? ' · best ' + r.bestScore : ''}${r.bestTime ? ' · fastest ' + fmt(r.bestTime) : ''}` : ''; };
-  $('records').innerHTML = [line(1), line(3), lk('spider1', 'Spider 1 suit'), lk('spider2', 'Spider 2 suits'), lk('spider4', 'Spider 4 suits'), lk('free', 'FreeCell')].filter(Boolean).join('<br>');
+  $('records').innerHTML = [line(1), line(3), lk('spider1', 'Spider 1 suit'), lk('spider2', 'Spider 2 suits'), lk('spider4', 'Spider 4 suits'), lk('free', 'FreeCell'), lk('peaks', 'TriPeaks')].filter(Boolean).join('<br>');
 }
 function setDraw(d: 1 | 3) {
   prefs.draw = d; localStorage.setItem('solitaire.draw', String(d));
@@ -435,7 +456,8 @@ $('new-btn').onclick = () => { hide('menu'); newGame(); };
 $('daily-btn').onclick = () => { hide('menu'); newGame(dailySeed(), prefs.draw); };
 $('redeal-btn').onclick = () => { hide('menu'); newGame(seed, game === 'klondike' ? s.draw : prefs.draw); };
 const setGame = (g: Game) => { game = g; localStorage.setItem('solitaire.game', g); hide('menu'); newGame(); };
-(['klondike', 'spider', 'free'] as Game[]).forEach(g => ($('g-' + g).onclick = () => setGame(g)));
+GAMES.forEach(g => ($('g-' + g).onclick = () => setGame(g)));
+$('wrap-btn').onclick = () => { wrap = !wrap; localStorage.setItem('solitaire.wrap', wrap ? '1' : '0'); hide('menu'); newGame(); };
 ([1, 2, 4] as const).forEach(n => ($('su' + n).onclick = () => { suits = n; localStorage.setItem('solitaire.suits', String(n)); hide('menu'); newGame(); }));
 $('draw1').onclick = () => setDraw(1); $('draw3').onclick = () => setDraw(3);
 $('music-btn').onclick = () => { A.setMusic(!A.getPrefs().music); A.unlock(); refreshMenu(); };
@@ -480,7 +502,7 @@ if (!localStorage.getItem('solitaire.seenHow')) { show('how'); localStorage.setI
 hud();
 
 (window as unknown as Record<string, unknown>).__sol = {
-  P, M: null, get game() { return game; }, get state() { return s; }, get seed() { return seed; }, newGame, undo, doDraw, autoComplete, E,
+  P, K, T, M: null, get game() { return game; }, get state() { return s; }, get seed() { return seed; }, newGame, undo, doDraw, autoComplete, E,
   move: (f: E.Loc, t: E.Dest) => doMove(f, t), setElapsed: (ms: number) => { elapsed = ms; },
   /** Test helper: replace the table with a given state and redraw. */
   load: (st: E.State) => { s = st; history = []; started = true; render(); },
