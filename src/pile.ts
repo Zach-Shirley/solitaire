@@ -51,14 +51,22 @@ function buildSlots() {
 export function start(kind: M.Kind, opts: { seed: number; suits?: 1 | 2 | 4 }, h: Hooks) {
   hooks = h; seed = opts.seed; active = true; busy = false; history = [];
   s = kind === 'free' ? M.dealFree(seed) : M.dealSpider(seed, opts.suits ?? 1);
-  L.n = kind === 'free' ? 8 : 10;
+  mount();
+  A.sfx('shuffle');
+}
+function mount() {
+  L.n = s.kind === 'free' ? 8 : 10;
   buildPool(); buildSlots(); clearHint();
   board.hidden = false;
   els.forEach(e => e.classList.add('instant')); layout(); render();
   requestAnimationFrame(() => requestAnimationFrame(() => els.forEach(e => e.classList.remove('instant'))));
-  A.sfx('shuffle');
 }
-export function stop() { active = false; board.hidden = true; }
+export const dump = () => ({ s, seed, history: history.slice(-60) });
+export function resume(d: { s: M.MS; seed: number; history: string[] }, h: Hooks) {
+  hooks = h; s = d.s; seed = d.seed; history = d.history ?? []; active = true; busy = false;
+  mount();
+}
+export function stop() { active = false; board.hidden = true; slotEls.forEach(e => e.remove()); slotEls = []; cardsEl.innerHTML = ''; $('pdone').textContent = ''; }
 
 function layout() {
   const W = board.clientWidth, H = board.clientHeight, n = L.n, pad = 4;

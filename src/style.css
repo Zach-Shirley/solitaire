@@ -82,3 +82,9 @@ h2 { margin: 0; font-size: 28px; }
 .pdone { position: absolute; right: 8px; top: 8px; font-size: 13px; color: var(--muted); letter-spacing: .04em; pointer-events: none; z-index: 2; }
 .slot.pc, .slot.pt, .slot.pstock { }
 .slot.pstock::after { content: '↻'; font-size: calc(var(--cw) * .4); color: rgba(143, 177, 170, .35); }
+
+/* How to play: the list scrolls if it must, the button never leaves the screen */
+#how .how { overflow-y: auto; min-height: 0; flex: 0 1 auto; }
+#how .panel > :not(.how) { flex: 0 0 auto; }
+.how li[hidden] { display: none; }
+@media (pointer: coarse) { .how li.keys { display: none; } }

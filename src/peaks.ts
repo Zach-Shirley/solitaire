@@ -45,13 +45,21 @@ function buildSlots() {
 export function start(opts: { seed: number; wrap: boolean }, h: Hooks) {
   hooks = h; seed = opts.seed; active = true; history = [];
   s = T.deal(seed, opts.wrap);
+  mount();
+  A.sfx('shuffle');
+}
+function mount() {
   buildPool(); buildSlots(); clearHint();
   board.hidden = false; const pd = $('pdone'); pd.style.top = 'auto'; pd.style.bottom = '8px';
   els.forEach(e => e.classList.add('instant')); layout(); render();
   requestAnimationFrame(() => requestAnimationFrame(() => els.forEach(e => e.classList.remove('instant'))));
-  A.sfx('shuffle');
 }
-export function stop() { active = false; board.hidden = true; const pd = $('pdone'); pd.style.top = ''; pd.style.bottom = ''; }
+export const dump = () => ({ s, seed, history: history.slice(-60) });
+export function resume(d: { s: T.TS; seed: number; history: string[] }, h: Hooks) {
+  hooks = h; s = d.s; seed = d.seed; history = d.history ?? []; active = true;
+  mount();
+}
+export function stop() { active = false; board.hidden = true; slotEls.forEach(e => e.remove()); slotEls = []; cardsEl.innerHTML = ''; const pd = $('pdone'); pd.style.top = ''; pd.style.bottom = ''; pd.textContent = ''; }
 
 // Ten card-widths across (half-card steps give the peak overlap); four overlapping rows, then stock and waste below.
 function layout() {
@@ -59,7 +67,8 @@ function layout() {
   const g = Math.max(2, Math.min(8, W * 0.01));
   let cw = (W - pad * 2 - g * 9) / 10;
   cw = Math.min(cw, 96, (H - 12) / 1.4 / 3.6);          // peaks take 2.5 card heights, stock row 1, plus gaps
-  const ch = cw * 1.4, rowH = ch * 0.5;
+  const ch = cw * 1.4;
+  const rowH = Math.max(ch * 0.5, Math.min(ch * 0.78, (H - 12 - ch * 2.35) / 3.4));
   const span = cw * 10 + g * 9;
   const block = rowH * 3 + ch + ch * 0.35 + ch;           // peaks + gap + stock row
   const y0 = Math.max(6, (H - block) / 2 - 4);

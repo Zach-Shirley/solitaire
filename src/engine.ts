@@ -180,8 +180,12 @@ export function hint(s: State): Hint | null {
     }
   }
   if (s.waste.length) for (let j = 0; j < 7; j++) if (canMove(s, { k: 'waste' }, { k: 'tab', i: j })) return { from: { k: 'waste' }, to: { k: 'tab', i: j } };
-  if (s.stock.length || s.waste.length) return { from: { k: 'waste' }, to: null };
-  return null;
+  // Only suggest drawing if something left in the deck can actually be played; otherwise say so.
+  const playable = [...s.stock, ...s.waste].some(c => {
+    const probe: State = { ...s, waste: [c] };
+    return [0, 1, 2, 3].some(i => canMove(probe, { k: 'waste' }, { k: 'found', i })) || [0, 1, 2, 3, 4, 5, 6].some(j => canMove(probe, { k: 'waste' }, { k: 'tab', i: j }));
+  });
+  return playable ? { from: { k: 'waste' }, to: null } : null;
 }
 
 /** Bonus at the end of a win: quicker is better. */

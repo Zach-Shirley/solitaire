@@ -80,16 +80,20 @@
 
     <section class="overlay" id="how" hidden>
       <div class="panel">
-        <h2>How to play</h2>
+        <h2 id="how-title">How to play</h2>
         <ul class="how">
-          <li>Build four foundations from <b>Ace to King</b> in each suit.</li>
-          <li>On the table, stack cards <b>downward in alternating colours</b>. You can move a whole run at once. Only a King fills an empty column.</li>
-          <li>Tap the stock to draw. Draw 3 is harder: you only play the top card.</li>
-          <li><b>Drag</b> a card, or <b>tap it</b> to send it where it fits. Double-click works too.</li>
-          <li><b>Spider</b>: build King-to-Ace runs in one suit to clear them (8 to win). Stack any suit on the next rank up, deal a new row when no column is empty. <b>FreeCell</b>: all cards are face up, park cards in the four cells, move runs as far as your free cells allow.</li>
-          <li><b>TriPeaks</b>: clear all three peaks. Tap an uncovered card one rank above or below the card on the waste (turn on Wrap K–A in the menu to let kings and aces connect). Each card in a row scores more; drawing from the stock resets the streak. Clearing a peak is worth a bonus.</li>
-          <li>Keys: <b>Space</b> draw · <b>H</b> hint · <b>Enter</b> play the hint · <b>U</b> / Ctrl+Z undo · <b>A</b> auto-complete · <b>N</b> new · <b>Esc</b> menu.</li>
-          <li>Score: +10 to a foundation, +5 for waste to table or a flipped card, −15 from a foundation, −100 (draw 1) or −20 (draw 3) for recycling the waste. Finish fast for a time bonus.</li>
+          <li data-g="klondike">Build four piles from <b>Ace to King</b>, one per suit, in the top-right slots.</li>
+          <li data-g="klondike">On the table, stack cards <b>downward in alternating colours</b>. Only a King fills an empty column.</li>
+          <li data-g="klondike">Tap the deck to draw. Draw 3 is harder.</li>
+          <li data-g="spider">Build <b>King-to-Ace runs in one suit</b>. Each finished run leaves the table; clear all 8 to win.</li>
+          <li data-g="spider">Any card can go on the next rank up. Only same-suit runs move together.</li>
+          <li data-g="spider">Tap the deck to deal a new row. Every column needs a card first.</li>
+          <li data-g="free">All cards are face up. Build four piles from <b>Ace to King</b> in the top-right slots.</li>
+          <li data-g="free">Stack downward in alternating colours. Park single cards in the <b>four free cells</b> top left; more empty cells let you move longer runs.</li>
+          <li data-g="peaks"><b>Clear all three peaks.</b> Tap an uncovered card one rank above or below the face-up card at the bottom.</li>
+          <li data-g="peaks">Stuck? Tap the deck for a new card. Long streaks score more. “Wrap K–A” in the menu lets Kings and Aces connect.</li>
+          <li data-g="klondike spider free"><b>Tap</b> a card to send it where it fits, or <b>drag</b> it.</li>
+          <li class="keys">Keys: <b>Space</b> draw · <b>H</b> hint · <b>Enter</b> play it · <b>U</b> undo · <b>N</b> new · <b>Esc</b> menu.</li>
         </ul>
         <button class="btn primary" id="how-close" type="button">Got it</button>
       </div>

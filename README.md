@@ -25,6 +25,10 @@ The menu has a Daily deal button: one shared deal per day for each mode, with a 
 
 Pick the game from the menu. **Spider** has 1, 2 or 4 suits (104 cards, 10 columns): build King-to-Ace single-suit runs to clear them, deal a new row from the stock once no column is empty, eight runs to win. **FreeCell** has four free cells and four foundations with every card face up; runs move as far as your free cells and empty columns allow, and auto-complete offers itself once the rest is mechanical. Both have undo, hints (`H`, `Enter` plays it), drag and tap-to-move. Rules live in `src/multi.ts` with their own tests; the table UI is `src/pile.ts`.
 
+## TriPeaks
+
+Clear three peaks by tapping cards one rank above or below the face-up card. Optional K–A wrap, streak scoring.
+
 ## Run it locally
 
 ```

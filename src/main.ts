@@ -56,8 +56,13 @@ let hintTimer = 0;
 
 const rec = (d: number): Rec => (stats[`d${d}`] ||= { played: 0, won: 0, bestScore: 0, bestTime: 0 });
 const saveStats = () => localStorage.setItem('solitaire.stats', JSON.stringify(stats));
+const pileKey = () => `solitaire.save.${game}`;
 function persist() {
-  if (game !== 'klondike') return;
+  if (game !== 'klondike') {
+    if (started && pile().isActive()) localStorage.setItem(pileKey(), JSON.stringify({ d: pile().dump(), elapsed }));
+    return;
+  }
+  if (!s) return;
   if (E.won(s)) { localStorage.removeItem('solitaire.save'); return; }
   const v: Save = { s, seed, elapsed, started };
   localStorage.setItem('solitaire.save', JSON.stringify(v));
@@ -65,6 +70,7 @@ function persist() {
 
 function newGame(newSeed = Math.floor(Math.random() * 4294967296), draw = prefs.draw) {
   if (game !== 'klondike') {
+    localStorage.removeItem(pileKey());
     seed = newSeed; elapsed = 0; started = false; running = false; busy = false; hide('end'); stopFx(); clearHint(); board.hidden = true;
     if (game === 'peaks') { P.stop(); K.start({ seed, wrap }, pileHooks); } else { K.stop(); P.start(game === 'free' ? 'free' : 'spider', { seed, suits }, pileHooks); }
     hud(); return;
@@ -155,7 +161,7 @@ function render() {
 }
 function fly(ids: number[]) { ids.forEach(i => flying.add(i)); setTimeout(() => ids.forEach(i => flying.delete(i)), 260); }
 
-const pileHooks = { onChange: () => hud(), onWin: () => pileWin(), started: () => startIfNeeded() };
+const pileHooks = { onChange: () => { hud(); persist(); }, onWin: () => pileWin(), started: () => startIfNeeded() };
 function hud() {
   if (game === 'peaks' && K.isActive()) {
     const ks = K.state();
@@ -183,7 +189,7 @@ const fmt = (ms: number) => { const t = Math.floor(ms / 1000); return `${Math.fl
 
 setInterval(() => {
   const now = performance.now();
-  if (running && !document.hidden && !E.won(s) && overlaysClosed()) { elapsed += now - lastTick; $('time').textContent = prefs.timer ? fmt(elapsed) : '–'; }
+  if (running && !document.hidden && (game !== 'klondike' || !E.won(s)) && overlaysClosed()) { elapsed += now - lastTick; $('time').textContent = prefs.timer ? fmt(elapsed) : '–'; }
   lastTick = now;
 }, 250);
 setInterval(() => { if (started) persist(); }, 4000);
@@ -372,7 +378,7 @@ function autoComplete() {
 }
 
 function pileWin() {
-  running = false; markDaily();
+  running = false; started = false; localStorage.removeItem(pileKey()); markDaily();
   const ps = pile().state(), r = recK(recKey()); r.won++;
   if (ps.score > r.bestScore) r.bestScore = ps.score;
   if (prefs.timer && (!r.bestTime || elapsed < r.bestTime)) r.bestTime = elapsed;
@@ -455,7 +461,13 @@ $('close-menu').onclick = () => hide('menu');
 $('new-btn').onclick = () => { hide('menu'); newGame(); };
 $('daily-btn').onclick = () => { hide('menu'); newGame(dailySeed(), prefs.draw); };
 $('redeal-btn').onclick = () => { hide('menu'); newGame(seed, game === 'klondike' ? s.draw : prefs.draw); };
-const setGame = (g: Game) => { game = g; localStorage.setItem('solitaire.game', g); hide('menu'); newGame(); };
+const setGame = (g: Game) => {
+  hide('menu');
+  if (g === game) return;
+  if (started) persist();
+  game = g; localStorage.setItem('solitaire.game', g);
+  if (!restore()) newGame();
+};
 GAMES.forEach(g => ($('g-' + g).onclick = () => setGame(g)));
 $('wrap-btn').onclick = () => { wrap = !wrap; localStorage.setItem('solitaire.wrap', wrap ? '1' : '0'); hide('menu'); newGame(); };
 ([1, 2, 4] as const).forEach(n => ($('su' + n).onclick = () => { suits = n; localStorage.setItem('solitaire.suits', String(n)); hide('menu'); newGame(); }));
@@ -463,7 +475,7 @@ $('draw1').onclick = () => setDraw(1); $('draw3').onclick = () => setDraw(3);
 $('music-btn').onclick = () => { A.setMusic(!A.getPrefs().music); A.unlock(); refreshMenu(); };
 $('sfx-btn').onclick = () => { A.setSfx(!A.getPrefs().sfx); refreshMenu(); };
 $('timer-btn').onclick = () => { prefs.timer = !prefs.timer; localStorage.setItem('solitaire.timer', prefs.timer ? '1' : '0'); refreshMenu(); hud(); };
-$('how-btn').onclick = () => { hide('menu'); show('how'); localStorage.setItem('solitaire.seenHow', '1'); };
+$('how-btn').onclick = () => { hide('menu'); showHow(); localStorage.setItem('solitaire.seenHow', '1'); };
 $('how-close').onclick = () => hide('how');
 $('end-new').onclick = () => newGame();
 $('end-menu').onclick = () => { hide('end'); openMenu(); };
@@ -489,16 +501,39 @@ window.addEventListener('keydown', ev => {
 });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) lastTick = performance.now(); });
 let rt = 0;
-new ResizeObserver(() => { clearTimeout(rt); layout(); els.forEach(e => e.classList.add('instant')); render(); rt = window.setTimeout(() => els.forEach(e => e.classList.remove('instant')), 60); }).observe(board);
+new ResizeObserver(() => { if (!s || game !== 'klondike') return; clearTimeout(rt); layout(); els.forEach(e => e.classList.add('instant')); render(); rt = window.setTimeout(() => els.forEach(e => e.classList.remove('instant')), 60); }).observe(board);
 
 // ---------- boot ----------
+// Each game keeps its own table, so switching modes or reloading never throws a deal away.
+function restore(): boolean {
+  try {
+    if (game === 'klondike') {
+      const sv = JSON.parse(localStorage.getItem('solitaire.save') || 'null') as Save | null;
+      if (!sv?.s || sv.s.tab?.length !== 7 || E.won(sv.s)) return false;
+      if (P.isActive()) P.stop();
+      if (K.isActive()) K.stop();
+      board.hidden = false; hide('end'); stopFx();
+      s = sv.s; seed = sv.seed; elapsed = sv.elapsed; started = sv.started; running = false; busy = false; history = [];
+      layout(); render(); hud(); return true;
+    }
+    const sv = JSON.parse(localStorage.getItem(pileKey()) || 'null');
+    if (!sv?.d?.s) return false;
+    if (game === 'spider' && sv.d.s.suits !== suits) return false;
+    if (game === 'peaks' && !!sv.d.s.wrap !== wrap) return false;
+    seed = sv.d.seed; elapsed = sv.elapsed || 0; started = true; running = false; busy = false; hide('end'); stopFx(); board.hidden = true;
+    if (game === 'peaks') { P.stop(); K.resume(sv.d, pileHooks); } else { K.stop(); P.resume(sv.d, pileHooks); }
+    hud(); return true;
+  } catch { return false; }
+}
+function showHow() {
+  const names: Record<Game, string> = { klondike: 'Klondike', spider: 'Spider', free: 'FreeCell', peaks: 'TriPeaks' };
+  $('how-title').textContent = `How to play ${names[game]}`;
+  document.querySelectorAll<HTMLElement>('#how li[data-g]').forEach(li => (li.hidden = !li.dataset.g!.split(' ').includes(game)));
+  show('how');
+}
 layout();
-try {
-  const sv = JSON.parse(localStorage.getItem('solitaire.save') || 'null') as Save | null;
-  if (game === 'klondike' && sv && sv.s && sv.s.tab?.length === 7 && !E.won(sv.s)) { s = sv.s; seed = sv.seed; elapsed = sv.elapsed; started = sv.started; history = []; render(); }
-  else newGame();
-} catch { newGame(); }
-if (!localStorage.getItem('solitaire.seenHow')) { show('how'); localStorage.setItem('solitaire.seenHow', '1'); }
+if (!restore()) newGame();
+if (!localStorage.getItem('solitaire.seenHow')) { showHow(); localStorage.setItem('solitaire.seenHow', '1'); }
 hud();
 
 (window as unknown as Record<string, unknown>).__sol = {

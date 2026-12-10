@@ -164,15 +164,30 @@ export function mhint(s: MS): MHint | null {
   if (s.kind === 'free') {
     const srcs: MLoc[] = [...s.cells.map((_, i) => ({ k: 'cell', i }) as MLoc), ...s.cols.map((c, i) => ({ k: 'col', i, n: c.length - 1 }) as MLoc)];
     for (const f of srcs) for (let i = 0; i < 4; i++) if (mcanMove(s, f, { k: 'found', i })) return { from: f, to: { k: 'found', i } };
-    for (const f of srcs) for (let i = 0; i < 8; i++) if (s.cols[i].length && mcanMove(s, f, { k: 'col', i })) return { from: f, to: { k: 'col', i } };
+    // a card already sitting on a good parent has nothing to gain from moving, and suggesting it loops forever
+    const settled = (i: number, n: number) => n > 0 && rankOf(s.cols[i][n - 1].c) === rankOf(s.cols[i][n].c) + 1 && isRed(s, s.cols[i][n - 1].c) !== isRed(s, s.cols[i][n].c);
+    for (const f of srcs) if (f.k === 'cell') for (let i = 0; i < 8; i++) if (s.cols[i].length && mcanMove(s, f, { k: 'col', i })) return { from: f, to: { k: 'col', i } };
     for (let i = 0; i < 8; i++) for (let n = 0; n < s.cols[i].length; n++) {
       const f: MLoc = { k: 'col', i, n };
-      if (!mpicked(s, f).length) continue;
+      if (settled(i, n) || !mpicked(s, f).length) continue;
       for (let j = 0; j < 8; j++) if (s.cols[j].length && mcanMove(s, f, { k: 'col', i: j })) return { from: f, to: { k: 'col', i: j } };
     }
     for (const f of srcs) if (f.k === 'cell') for (let i = 0; i < 8; i++) if (!s.cols[i].length) return { from: f, to: { k: 'col', i } };
-    for (let i = 0; i < 8; i++) { const c = s.cols[i]; if (c.length > 1) for (let j = 0; j < 4; j++) if (s.cells[j] === null) return { from: { k: 'col', i, n: c.length - 1 }, to: { k: 'cell', i: j } }; }
-    return null;
+    // park the card that is closest to uncovering an Ace-pile card
+    const free = s.cells.indexOf(null);
+    if (free < 0) return null;
+    let park = -1, depth = 99;
+    for (let i = 0; i < 8; i++) {
+      const c = s.cols[i];
+      if (c.length < 2 || settled(i, c.length - 1)) continue;
+      let d = 50;
+      for (let n = c.length - 2; n >= 0; n--) {
+        const id = c[n].c;
+        if (s.found.some(p => (p.length ? suitOf(s, p[p.length - 1]) === suitOf(s, id) && rankOf(id) === p.length + 1 : rankOf(id) === 1))) { d = c.length - 1 - n; break; }
+      }
+      if (d < depth) { depth = d; park = i; }
+    }
+    return park < 0 ? null : { from: { k: 'col', i: park, n: s.cols[park].length - 1 }, to: { k: 'cell', i: free } };
   }
   let best: MHint | null = null, bestScore = -1;
   for (let i = 0; i < 10; i++) for (let n = 0; n < s.cols[i].length; n++) {
