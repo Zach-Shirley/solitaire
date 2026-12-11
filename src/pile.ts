@@ -164,7 +164,7 @@ function toast(t: string) { toastEl = toastEl || document.getElementById('toast'
 let lastHint: M.MHint | null = null;
 export function showHint(): M.MHint | null {
   clearHint(); const h = M.mhint(s); lastHint = h;
-  if (!h) { toast('No moves left. Try undo.'); return null; }
+  if (!h) { toast('No helpful move found. Try undo or a new deal.'); return null; }
   if (h.deal) { toast('Deal a new row from the stock'); slotEls.find(e => e.classList.contains('pstock'))?.classList.add('hint'); }
   else if (h.from && h.to) {
     M.mpicked(s, h.from).forEach(id => els[id].classList.add('hint'));
